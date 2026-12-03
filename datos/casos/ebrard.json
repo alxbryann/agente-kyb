@@ -1,0 +1,24 @@
+{
+  "id": "ebrard",
+  "titulo": "Marcelo Ebrard Casaubón",
+  "cliente": { "nombre": "Marcelo Ebrard Casaubón", "pais": "mx" },
+  "pepReal": true,
+  "busquedas": [
+    {
+      "nombre": "Marcelo Ebrard Casaubón",
+      "pais": "mx",
+      "resultado": {
+        "coincidencia": "Marcelo Ebrard",
+        "puntaje": 1,
+        "pais": "mx",
+        "cargo": "Secretario de Economía (2024-); antes canciller (2018-2023) y jefe de gobierno de la CDMX (2006-2012)",
+        "temas": ["role.pep", "role.pol"],
+        "fuente": "https://www.opensanctions.org/entities/Q1396586/"
+      }
+    }
+  ],
+  "agenteGrabado": {
+    "veredicto": "Posible PEP",
+    "resumen": "Coincidencia con puntaje 1 y el país correcto. Cargo actual: Secretario de Economía (2024-). Dejó listo el correo pidiendo la información de debida diligencia reforzada."
+  }
+}

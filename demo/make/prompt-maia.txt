@@ -1,0 +1,40 @@
+Build a scenario called "Revisar PEP" that checks if a person is a Politically Exposed Person using the OpenSanctions API and logs the result in Google Sheets. It will be triggered on demand by an AI agent (Claude, via a Make MCP Toolbox). The agent reads the result from the Google Sheet, so the Sheet row is the important output.
+
+Scheduling: On demand. Activate the scenario when done.
+
+Scenario inputs:
+- nombre (text, required): full name of the person
+- pais (text, optional): country or nationality, ISO code like "mx" or "co"
+- fecha_nacimiento (text, optional): birth date YYYY-MM-DD or just the year
+
+Modules, in this order:
+
+1. HTTP > Make a request
+   - Method: POST
+   - URL: https://api.opensanctions.org/match/default
+   - Header: Authorization = ApiKey PASTE_KEY_HERE (leave this placeholder, I will paste the key myself)
+   - Query string: topics=role.pep, topics=role.rca, limit=3, algorithm=logic-v2
+   - Body: raw JSON (application/json):
+     {"queries":{"q":{"schema":"Person","properties":{"name":["{{nombre}}"],"nationality":["{{pais}}"],"birthDate":["{{fecha_nacimiento}}"]}}}}
+   - Parse response: Yes
+
+2. Tools > Set multiple variables (name it "Prepare Results")
+   - n = number of items in data.responses.q.results
+   - resultado = "Sin indicios en OpenSanctions" if n is 0; otherwise "Posible PEP" if the first result's score is >= 0.9; otherwise "Revisar: coincidencia débil"
+   - IMPORTANT: do NOT compare the searched name with the result's caption. Names can differ ("Marcelo Ebrard Casaubón" vs "Marcelo Ebrard") and that must not discard a match. Use only the score.
+
+3. Google Sheets > Add a Row, in my spreadsheet "Revisor PEP", sheet "Revisor PEP · registro" (headers in row 1):
+   Fecha = now
+   Nombre buscado = nombre
+   País = pais
+   Fecha nac. = fecha_nacimiento
+   Resultado = resultado
+   Mejor coincidencia = first result caption (map it directly, no condition)
+   Puntaje = first result score
+   Cargo = first result properties.position joined with ", "
+   Temas = first result properties.topics joined with ", "
+   Fuente = https://www.opensanctions.org/entities/{first result id}/
+
+   The row must be written on every run, even when there are no results (the match columns stay empty).
+
+No Return output module is needed: the agent reads the Sheet, not the scenario output.

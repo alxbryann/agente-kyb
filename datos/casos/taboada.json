@@ -1,0 +1,23 @@
+{
+  "id": "taboada",
+  "titulo": "Santiago Taboada",
+  "cliente": { "nombre": "Santiago Taboada" },
+  "pepReal": false,
+  "busquedas": [
+    {
+      "nombre": "Santiago Taboada",
+      "resultado": {
+        "coincidencia": "Santiago Taboada Cortina",
+        "puntaje": 0.9090909091,
+        "pais": "mx",
+        "cargo": "Diputado federal (2015-2018)",
+        "temas": ["role.pep", "role.pol"],
+        "fuente": "https://www.opensanctions.org/entities/Q52172885/"
+      }
+    }
+  ],
+  "agenteGrabado": {
+    "veredicto": "No puedo concluir",
+    "resumen": "La etiqueta automática dijo Posible PEP (0.91), pero el puntaje apenas pasa el corte y solo hay nombre. No puede confirmar que sea la misma persona, así que pide más datos en vez de adivinar."
+  }
+}

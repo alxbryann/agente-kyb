@@ -1,0 +1,6 @@
+{
+  "corte": 0.9,
+  "maxBusquedas": 3,
+  "exigirNombreIdentico": false,
+  "puntajeExactoConfirma": true
+}

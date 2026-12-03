@@ -1,0 +1,35 @@
+{
+  "id": "pena",
+  "titulo": "Enrique Peña Nieta",
+  "cliente": { "nombre": "Enrique Peña Nieta" },
+  "pepReal": true,
+  "busquedas": [
+    {
+      "nombre": "Enrique Peña Nieta",
+      "resultado": {
+        "coincidencia": "Enrique Peña Nieto",
+        "puntaje": 0.9,
+        "pais": "mx",
+        "cargo": "Presidente de México (2012-2018); gobernador del Estado de México (2005-2011)",
+        "temas": ["role.pep", "role.pol"],
+        "fuente": "https://www.opensanctions.org/entities/Q296741/"
+      }
+    },
+    {
+      "nombre": "Enrique Peña Nieto",
+      "variante": "corrige la ortografía del apellido",
+      "resultado": {
+        "coincidencia": "Enrique Peña Nieto",
+        "puntaje": 1,
+        "pais": "mx",
+        "cargo": "Presidente de México (2012-2018); gobernador del Estado de México (2005-2011)",
+        "temas": ["role.pep", "role.pol"],
+        "fuente": "https://www.opensanctions.org/entities/Q296741/"
+      }
+    }
+  ],
+  "agenteGrabado": {
+    "veredicto": "Posible PEP",
+    "resumen": "Con el error de dedo encontró a Enrique Peña Nieto con 0.90. Buscó otra vez con la ortografía correcta y salió con puntaje 1. Cargo pasado: Presidente de México (2012-2018). Dejó listo el correo de debida diligencia reforzada."
+  }
+}

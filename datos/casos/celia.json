@@ -1,0 +1,23 @@
+{
+  "id": "celia",
+  "titulo": "Celia Cruz",
+  "cliente": { "nombre": "Celia Cruz" },
+  "pepReal": false,
+  "busquedas": [
+    {
+      "nombre": "Celia Cruz",
+      "resultado": {
+        "coincidencia": "Mauro Celio da Cruz",
+        "puntaje": 0.7929515419,
+        "pais": "br",
+        "cargo": "PEP en Brasil (la fuente no detalla el cargo)",
+        "temas": ["role.pep"],
+        "fuente": "https://www.opensanctions.org/entities/br-pep-c7f09cc39f6ca06d581a724f6ef8684569662d9c/"
+      }
+    }
+  ],
+  "agenteGrabado": {
+    "veredicto": "No puedo concluir",
+    "resumen": "La mejor coincidencia es otra persona: Mauro Celio da Cruz, de Brasil, con 0.79. Sin fecha de nacimiento no puede descartar un homónimo. Dejó listo el mensaje pidiéndola."
+  }
+}
