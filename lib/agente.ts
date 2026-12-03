@@ -1,17 +1,25 @@
 // El agente en vivo: Claude + una herramienta (buscar_pep) que consulta OpenSanctions.
 // Loop manual a propósito: así se ve, línea por línea, qué hace el agente y dónde se aplican las reglas.
 import Anthropic from "@anthropic-ai/sdk";
-import { buscarEnOpenSanctions } from "./opensanctions";
-import { etiquetaAutomatica, filtrarPorNombre } from "./motor";
+import { buscarPep, DESCRIPCION_HERRAMIENTA, leerEntrada } from "./busqueda";
 import type { Busqueda, Cliente, Reglas, Veredicto } from "./tipos";
 
-const MODELO = "claude-opus-5-5";
-const client = new Anthropic();
+/**
+ * Claude por defecto. Para probar con DeepSeek (su API compatible con el formato de Anthropic):
+ * REVISOR_MODELO=deepseek-v4-pro y DEEPSEEK_API_KEY en .env.
+ */
+export const modelo = () => process.env.REVISOR_MODELO || "claude-opus-5-5";
+export const esClaude = () => modelo().startsWith("claude");
+const URL_DEEPSEEK = "https://api.deepseek.com/anthropic";
+let cliente_: Anthropic | null = null;
+/** Se crea al primer uso. Claude: ANTHROPIC_API_KEY o el perfil de `ant auth login`. DeepSeek: DEEPSEEK_API_KEY. */
+const client = () => (cliente_ ??= esClaude()
+  ? new Anthropic()
+  : new Anthropic({ baseURL: URL_DEEPSEEK, apiKey: process.env.DEEPSEEK_API_KEY }));
 
 const herramienta = {
   name: "buscar_pep",
-  description:
-    "Busca a una persona en OpenSanctions (solo PEP y familiares o allegados) y regresa hasta 3 coincidencias con su puntaje, cargo, temas y fuente, más la etiqueta automática. Usa cadena vacía en país o fecha si no los tienes.",
+  description: DESCRIPCION_HERRAMIENTA,
   strict: true,
   input_schema: {
     type: "object" as const,
@@ -36,17 +44,17 @@ export async function correrAgente(cliente: Cliente, reglas: Reglas, instruccion
   }];
 
   for (let vuelta = 0; vuelta < 8; vuelta++) {
-    const respuesta = await client.beta.messages.create({
-      model: MODELO,
-      max_tokens: 16000,
-      thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      system: instrucciones,
-      tools: [herramienta],
-      messages,
-    } as Anthropic.Beta.MessageCreateParamsNonStreaming);
+    const base = { model: modelo(), max_tokens: 16000, system: instrucciones, tools: [herramienta], messages };
+    const respuesta = esClaude()
+      ? await client().beta.messages.create({
+        ...base,
+        thinking: { type: "adaptive" },
+        output_config: { effort: "medium" },
+        betas: ["server-side-fallback-2026-07-01"],
+        fallbacks: "default",
+      } as Anthropic.Beta.MessageCreateParamsNonStreaming)
+      // DeepSeek no tiene los parámetros beta de Claude (respaldo del servidor, effort): va al endpoint normal.
+      : (await client().messages.create(base as Anthropic.MessageCreateParamsNonStreaming)) as unknown as Anthropic.Beta.BetaMessage;
 
     if (respuesta.stop_reason === "refusal") throw new Error("El modelo declinó la solicitud.");
     messages.push({ role: "assistant", content: respuesta.content });
@@ -67,25 +75,20 @@ export async function correrAgente(cliente: Cliente, reglas: Reglas, instruccion
 }
 
 async function ejecutarBusqueda(input: unknown, reglas: Reglas, busquedas: Busqueda[]) {
-  const { nombre, pais, fecha_nacimiento } = (input ?? {}) as Record<string, string>;
-  if (typeof nombre !== "string" || !nombre.trim()) return { content: "Falta el nombre.", is_error: true };
+  const entrada = leerEntrada(input);
+  if (!entrada) return { content: "Falta el nombre.", is_error: true };
   // Regla: máximo de búsquedas. Se hace cumplir aquí, no solo en el prompt.
   if (busquedas.length >= reglas.maxBusquedas) {
     return { content: `Ya usaste el máximo de ${reglas.maxBusquedas} búsquedas. Decide con lo que tienes.`, is_error: true };
   }
   try {
-    const todas = await buscarEnOpenSanctions(nombre, pais || undefined, fecha_nacimiento || undefined);
-    const b: Busqueda = { nombre, pais: pais || undefined, fecha: fecha_nacimiento || undefined, resultado: todas[0] ?? null };
-    busquedas.push(b);
-    // Regla con error (opcional): descarta si el nombre no es idéntico. Así se reproduce el bug del webinar.
-    const visibles = reglas.exigirNombreIdentico ? todas.filter((c) => filtrarPorNombre({ ...b, resultado: c }, reglas).resultado) : todas;
-    return { content: JSON.stringify({ etiqueta_automatica: etiquetaAutomatica(visibles[0] ?? null, reglas), coincidencias: visibles }) };
+    return { content: JSON.stringify(await buscarPep(entrada, reglas, busquedas)) };
   } catch (e) {
     return { content: `La búsqueda falló: ${(e as Error).message}`, is_error: true };
   }
 }
 
-function leerVeredicto(texto: string): Veredicto | null {
+export function leerVeredicto(texto: string): Veredicto | null {
   const linea = texto.split("\n").find((l) => l.toLowerCase().startsWith("resultado:"))?.toLowerCase() ?? "";
   if (linea.includes("posible pep")) return "Posible PEP";
   if (linea.includes("no puedo concluir")) return "No puedo concluir";

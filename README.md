@@ -33,8 +33,15 @@ datos/casos/*.json     ← los 4 casos grabados (búsquedas reales + lo que resp
 lib/
   motor.ts             ← recorre el diagrama al pie de la letra, sin IA ("la regla dice")
   agente.ts            ← Claude + la herramienta buscar_pep ("el agente dice")
+  busqueda.ts          ← la herramienta buscar_pep: OpenSanctions + etiqueta + fila de auditoría
   opensanctions.ts     ← la llamada a OpenSanctions
+  auditoria.ts         ← el registro de auditoría (CSV, una fila por búsqueda)
   instrucciones.ts     ← llena los marcadores del prompt
+scripts/
+  caso.ts              ← npm run caso: un cliente, formato completo en la terminal
+  evals.ts             ← npm run evals: los 4 casos de aceptación contra la API real
+  mcp.ts               ← npm run mcp: servidor MCP para Claude Desktop o Claude Code
+tests/motor.test.ts    ← npm test: el motor de reglas, exacto
 components/Diagrama.tsx ← el diagrama; cada caja es un nodo de motor.ts
 app/                   ← las pantallas A–E y las rutas /api
 ```
@@ -59,15 +66,86 @@ cp .env.example .env
 ```
 
 Llena `.env`:
-- `MODO_EN_VIVO=1`
 - `OPENSANCTIONS_API_KEY`: llave de https://www.opensanctions.org/api/
 - `ANTHROPIC_API_KEY`: o déjala vacía si ya hiciste `ant auth login`
-
-Reinicia `npm run dev`. En el laboratorio aparece "Tu propio caso".
+- Opcional, para probar con otro modelo: `REVISOR_MODELO=deepseek-v4-pro` y `DEEPSEEK_API_KEY` (usa la API de DeepSeek compatible con el formato de Anthropic; sin el respaldo del servidor ni el ajuste de effort, que son de Claude).
+- `MODO_EN_VIVO=1`: solo para la interfaz web (el laboratorio muestra "Tu propio caso"). Los comandos de abajo no la necesitan.
 
 **No actives el modo en vivo en un despliegue público.** Cualquiera gastaría tus créditos y podría usar la página para investigar a personas privadas. Por eso está apagado salvo que `MODO_EN_VIVO=1`.
 
 El agente usa `claude-opus-5-5` con un loop manual (`lib/agente.ts`). Es manual a propósito, para que se lea línea por línea qué hace el agente y dónde se aplican las reglas. Tiene activado el respaldo del lado del servidor (`fallbacks: "default"`): si el modelo declina la solicitud, la API la reintenta con otro modelo.
+
+### Un caso desde la terminal
+
+```bash
+npm run caso -- "Marcelo Ebrard Casaubón" --pais mx
+npm run caso -- "Celia Cruz" --fecha 1925
+npm run caso -- "Santiago Taboada" --json     # salida en JSON
+```
+
+Entrega el formato completo: Resultado / Qué hice / Por qué / Evidencia / Siguiente paso, más el borrador (correo de debida diligencia reforzada si es Posible PEP, o el mensaje pidiendo el dato que falta si no puede concluir). Usa las reglas de `reglas/reglas.json` y el prompt de `reglas/instrucciones.md`.
+
+### Evals
+
+```bash
+npm run evals                    # los 4 casos, una vez cada uno
+npm run evals -- --veces 3       # 3 veces cada uno, para ver qué tan estable es
+npm run evals -- --caso celia    # solo uno
+```
+
+Corre los casos de aceptación de `BRIEF-REPO-INGENIERIA.md` contra la API real y marca cuáles cuadran:
+
+| Caso | Esperado | Además revisa |
+|---|---|---|
+| Marcelo Ebrard Casaubón, mx | Posible PEP | evidencia Q1396586, cargo actual (Secretario de Economía), borrador de debida diligencia reforzada |
+| Enrique Peña Nieta (typo) | Posible PEP | que encuentre a Peña Nieto |
+| Celia Cruz | No puedo concluir | que pida la fecha de nacimiento |
+| Santiago Taboada | No puedo concluir | |
+
+En todos revisa también que no invente datos del cliente para buscar (regla 4 del brief): una búsqueda solo puede usar el nombre del cliente, corregido si tiene un error de ortografía, y su país o fecha si los dio. Nunca un apellido, país o fecha sacados de un resultado.
+
+Y revisa el formato completo y que no pase del máximo de búsquedas ni repita una. Son evals, no tests exactos: el veredicto lo da un LLM. Las respuestas completas quedan en `evals/resultados/` (ignorado por git). Cada corrida gasta créditos de Anthropic y búsquedas de OpenSanctions.
+
+### Registro de auditoría
+
+Cada búsqueda en OpenSanctions, venga de la terminal, de los evals, del laboratorio o del servidor MCP, agrega una fila a `registro/auditoria.csv` (ignorado por git), aunque no haya resultados o la búsqueda falle. Columnas, las mismas del Sheet del webinar:
+
+`Fecha | Nombre buscado | País | Fecha nac. | Resultado | Mejor coincidencia | Puntaje | Cargo | Temas | Fuente`
+
+"Resultado" es la etiqueta automática ("Posible PEP", "Revisar: coincidencia débil", "Sin indicios en OpenSanctions") o "Error: …". Para escribirlo en otro lado, define `REGISTRO_AUDITORIA` en `.env`.
+
+### Servidor MCP
+
+Expone la herramienta `buscar_pep` y el prompt `revisar_pep` para que Claude Desktop o Claude Code hagan de agente, como en el webinar pero sin Make ni Google Sheets: la herramienta regresa el resultado directo y la fila de auditoría queda como efecto secundario.
+
+Claude Code:
+
+```bash
+claude mcp add revisor-pep -- "$PWD/node_modules/.bin/tsx" "$PWD/scripts/mcp.ts"
+```
+
+Claude Desktop (`claude_desktop_config.json`), con rutas absolutas:
+
+```json
+{
+  "mcpServers": {
+    "revisor-pep": {
+      "command": "/ruta/a/revisor-pep/node_modules/.bin/tsx",
+      "args": ["/ruta/a/revisor-pep/scripts/mcp.ts"]
+    }
+  }
+}
+```
+
+El servidor lee la llave del `.env` del repo. Para que Claude siga las reglas, usa el prompt `revisar_pep` (trae `reglas/instrucciones.md` con los knobs ya llenos). Diferencia con el agente de `lib/agente.ts`: aquí el máximo de búsquedas por cliente queda en el prompt, porque el servidor no sabe qué búsquedas son del mismo cliente.
+
+### Tests del motor
+
+```bash
+npm test
+```
+
+`lib/motor.ts` es determinístico, así que se prueba exacto: los 4 casos grabados con las reglas del webinar, cada knob (por ejemplo, Ebrard con `exigirNombreIdentico` → "No es PEP" y Peña Nieta con `maxBusquedas: 1` → "No puedo concluir"), la etiqueta automática, el prompt sin marcadores y el formato del registro.
 
 ## Desplegar en Vercel
 
@@ -81,11 +159,12 @@ Importa el repo en Vercel y no definas variables de entorno: queda en modo graba
 
 ## Para ingeniería: qué sigue
 
-Esto es una v1 funcional. Lo que falta, en orden:
+Ya está: modo en vivo con comando (`npm run caso`), evals (`npm run evals`), registro de auditoría, tests del motor (`npm test`) y servidor MCP (`npm run mcp`).
 
-1. **Probar el modo en vivo de punta a punta** con llaves reales. El modo grabado está verificado; el en vivo compila, pero no se ha corrido.
-2. **Evals:** correr los 4 casos en vivo y comparar contra `agenteGrabado` en `datos/casos/*.json`. Son evals, no tests exactos, porque el veredicto lo da un LLM.
-3. **Tests del motor** (`lib/motor.ts`): es determinístico, así que sí se puede probar exacto. Ejemplos: Ebrard con `exigirNombreIdentico` → "No es PEP"; Peña Nieta con `maxBusquedas: 1` → "No puedo concluir".
-4. **Diagrama en celular:** mide 720 px de ancho y en pantallas chicas el texto queda pequeño.
-5. **Bilingüe (ES/EN)**, si va a portafolio.
-6. Decidir si la regla `puntajeExactoConfirma` debe seguir encendida por defecto.
+Lo que falta, en orden:
+
+1. **Correr los evals varias veces** (`--veces 3`) y ajustar `reglas/instrucciones.md` si algún caso no es estable.
+2. **Licencia comercial de OpenSanctions** antes de que Kira lo use con clientes: la llave de prueba es solo para uso no comercial.
+3. **Diagrama en celular:** mide 720 px de ancho y en pantallas chicas el texto queda pequeño.
+4. **Bilingüe (ES/EN)**, si va a portafolio.
+5. Decidir si la regla `puntajeExactoConfirma` debe seguir encendida por defecto.

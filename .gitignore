@@ -5,3 +5,7 @@ node_modules
 *.tsbuildinfo
 next-env.d.ts
 .vercel
+
+# Salidas locales: registro de auditoría y respuestas de los evals
+registro/
+evals/resultados/

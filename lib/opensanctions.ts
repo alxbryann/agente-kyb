@@ -5,7 +5,7 @@ const URL_MATCH = "https://api.opensanctions.org/match/default?topics=role.pep&t
 
 type Entidad = {
   id: string; caption: string; score: number;
-  properties: { position?: string[]; topics?: string[]; country?: string[]; nationality?: string[]; birthDate?: string[] };
+  properties: { position?: string[]; topics?: string[]; country?: string[]; nationality?: string[]; citizenship?: string[]; birthDate?: string[] };
 };
 
 export async function buscarEnOpenSanctions(nombre: string, pais?: string, fecha?: string): Promise<Coincidencia[]> {
@@ -26,7 +26,8 @@ export async function buscarEnOpenSanctions(nombre: string, pais?: string, fecha
   return resultados.map((e) => ({
     coincidencia: e.caption,
     puntaje: e.score,
-    pais: (e.properties.nationality?.[0] ?? e.properties.country?.[0])?.toLowerCase(),
+    // OpenSanctions pone el país en citizenship (Wikidata) o en nationality/country según la fuente.
+    pais: (e.properties.nationality?.[0] ?? e.properties.citizenship?.[0] ?? e.properties.country?.[0])?.toLowerCase(),
     fechaNacimiento: e.properties.birthDate?.[0],
     cargo: (e.properties.position ?? []).join(", ").slice(0, 200), // hay PEPs con listas enormes de cargos
     temas: e.properties.topics ?? [],
