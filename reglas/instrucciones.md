@@ -19,6 +19,7 @@ CÓMO INVESTIGAS
      · con fecha de nacimiento, si el cliente la dio y no la usaste.
    - Máximo {{maxBusquedas}} búsquedas por cliente. No repitas una búsqueda idéntica.
    - No te inventes datos del cliente para buscar: usa solo los que te dieron.
+   - Los apellidos, el país o la fecha de nacimiento que aparecen en una coincidencia son de esa persona, no del cliente: no los uses para buscar ni cuentan como confirmación.
 
 3. Si un tema es "role.rca", la persona es familiar o colaborador cercano de un PEP. Eso también cuenta: dilo.
 
