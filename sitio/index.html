@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisor PEP · Kira</title>
+<meta name="description" content="Un agente de IA que revisa si un cliente es Persona Expuesta Políticamente, con las reglas a la vista y editables. Código abierto.">
+<link rel="icon" href="/kira-iso.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fff;--soft:#fcf5ff;--soft2:#f6e6fb;--ink:#17171c;--mut:#71717a;--line:#e4e4e7;--fu:#a800b7;--fu2:#7a0085;--ok:#15803d;--okbg:#dcfce7;--warn:#b45309;--warnbg:#fef3c7;--gris:#f4f4f5}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;overflow-x:clip;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,system-ui,sans-serif}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.12;margin:0;text-wrap:balance}
+a{color:var(--fu2)}
+code,pre{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px}
+code{background:var(--gris);padding:1px 6px;border-radius:4px}
+header{border-bottom:1px solid var(--line);background:#fff;position:sticky;top:0;z-index:2}
+.top{display:flex;align-items:center;gap:10px;height:58px;max-width:1040px;margin:0 auto;padding:0 max(3vw,16px)}
+.top .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.top .prod{font:600 15px "Space Grotesk",Inter,sans-serif}
+.top nav{margin-left:auto;display:flex;gap:16px;font-size:14px}
+.top nav a{color:var(--mut);text-decoration:none}
+.top nav a:hover{color:var(--ink)}
+.col{max-width:1040px;margin:0 auto;padding:0 max(3vw,16px)}
+section{padding:44px 0;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.hero{padding:64px 0 40px}
+.hero h1{font-size:clamp(30px,4.6vw,46px);font-weight:700;letter-spacing:-.015em;max-width:20ch}
+.hero p{color:var(--mut);font-size:17px;max-width:60ch;margin:14px 0 0}
+.lbl{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--fu2);margin:0 0 8px}
+h2{font-size:26px;font-weight:600;margin-bottom:6px}
+.sub{color:var(--mut);margin:0 0 22px;max-width:62ch}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:10px;font-weight:600;font-size:14px;text-decoration:none;border:1px solid var(--line);color:var(--ink);background:#fff}
+.btn.p{background:var(--fu);border-color:var(--fu);color:#fff}
+.btn.p:hover{background:var(--fu2)}
+.btn:not(.p):hover{border-color:var(--fu)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h3{font-size:17px;margin:8px 0 4px}
+.card p{margin:0;color:var(--mut);font-size:14px}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.b-ok{background:var(--okbg);color:var(--ok)}
+.b-fu{background:var(--soft2);color:var(--fu2)}
+.b-warn{background:var(--warnbg);color:var(--warn)}
+.diagrama{border:1px solid var(--line);border-radius:14px;background:var(--soft);padding:18px;overflow-x:auto}
+.diagrama svg{display:block;width:100%;min-width:760px;height:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
+.tabla{border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+.tabla tr:last-child td{border-bottom:0}
+.regla{display:flex;gap:12px;align-items:flex-start}
+.num{flex:none;width:26px;height:26px;border-radius:50%;background:var(--soft2);color:var(--fu2);font-weight:700;font-size:13px;display:grid;place-items:center;font-family:"Space Grotesk",Inter,sans-serif}
+.regla b{display:block;font-size:15px}
+.regla span{color:var(--mut);font-size:14px}
+pre{background:#17171c;color:#f4f4f5;border-radius:12px;padding:14px 16px;overflow-x:auto;margin:0;line-height:1.7}
+pre .c{color:#a1a1aa}
+.paso{display:grid;gap:8px}
+.paso h3{font-size:15px}
+.paso p{margin:0;color:var(--mut);font-size:14px}
+.arbol{color:var(--ink);font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:13px;line-height:1.9;margin:0;padding:16px 18px;background:#fff;border:1px solid var(--line);border-radius:14px;overflow-x:auto;white-space:pre}
+.arbol b{color:var(--fu2);font-weight:600}
+.arbol i{color:var(--mut);font-style:normal}
+footer{border-top:1px solid var(--line);color:var(--mut);font-size:13px;padding:24px 0 40px}
+footer p{margin:4px 0}
+@media (max-width:760px){td code{overflow-wrap:anywhere;font-size:12px}th,td{padding:9px 10px}.grid3,.grid2{grid-template-columns:minmax(0,1fr)}.diagrama svg{min-width:680px}.top nav a:not(.gh){display:none}}
+</style>
+</head>
+<body>
+<header><div class="top">
+<a href="/" aria-label="Inicio" style="display:flex;align-items:center;gap:8px"><svg width="22" height="27" viewBox="0 0 16.4151 20.1896" aria-label="Kira"><path d="M1.63825 3.73137L0.613766 9.73706C0.34158 11.3319 1.82769 12.5724 3.93304 12.5081C3.93304 12.5081 4.83647 4.13718 6.67734 0.272551C6.73378 0.153859 6.69005 0.10023 6.57072 0.10023C5.79957 0.10023 1.87416 2.34975 1.63825 3.73143V3.73137Z" fill="url(#g0)"/><path d="M0.0188187 12.5425C-0.086309 13.272 0.251269 14.1668 0.97517 14.5556C3.20809 15.7549 6.74991 16.5757 8.6156 19.8502C8.94005 20.4196 10.1213 20.2353 10.3784 19.5749C11.035 17.8868 11.4263 16.6904 11.7882 15.4404C12.3546 13.4842 7.61772 10.4518 7.61772 10.4518C2.88364 7.51192 1.57151 4.12193 1.57151 4.12193L0.018759 12.5425L0.0188187 12.5425Z" fill="url(#g1)"/><path d="M12.4809 7.70659C12.4809 7.70659 11.5386 16.073 9.67988 19.9291C9.25305 20.8152 14.4553 18.0873 14.7349 16.4937L15.787 10.4928C16.0609 8.93289 14.6481 7.70485 12.6136 7.70485C12.5696 7.70485 12.5251 7.70533 12.4809 7.70659Z" fill="url(#g2)"/><path d="M7.12305 2.65912e-05C6.69395 2.65912e-05 6.22141 0.221729 6.06801 0.609766C5.40377 2.29467 5.00677 3.48925 4.6393 4.73752C4.06379 6.69099 8.78618 9.74537 8.78618 9.74537C13.5068 12.7074 14.8033 16.1037 14.8033 16.1037L16.395 7.69008C16.5035 6.96159 16.1703 6.06479 15.4481 5.67274C13.2205 4.4629 9.68263 3.62572 7.83227 0.342694C7.70024 0.108005 7.4231 2.65912e-05 7.12376 2.65912e-05H7.12305Z" fill="url(#g3)"/><defs><linearGradient id="g0" x1="-1.89835" y1="10.5273" x2="8.95222" y2="2.21518" gradientUnits="userSpaceOnUse"><stop stop-color="#612481"/><stop offset="1" stop-color="#E62987"/></linearGradient><linearGradient id="g1" x1="12.1473" y1="16.9721" x2="1.43114" y2="8.64715" gradientUnits="userSpaceOnUse"><stop stop-color="#612481"/><stop offset="1" stop-color="#E62987"/></linearGradient><linearGradient id="g2" x1="18.4154" y1="9.86283" x2="7.5265" y2="18.1244" gradientUnits="userSpaceOnUse"><stop stop-color="#612481"/><stop offset="1" stop-color="#E62987"/></linearGradient><linearGradient id="g3" x1="5.20124" y1="-0.111711" x2="13.5809" y2="13.2623" gradientUnits="userSpaceOnUse"><stop stop-color="#612481"/><stop offset="1" stop-color="#E62987"/></linearGradient></defs></svg>
+<svg width="44" height="21" viewBox="0 0 31.8117 15.1777" aria-hidden="true"><path d="M24.8613 13.6759C22.4151 13.6233 20.4745 11.591 20.527 9.13692C20.5797 6.68288 22.6052 4.73611 25.0515 4.78896C27.4979 4.84158 29.4383 6.87364 29.3858 9.32768C29.3334 11.782 27.3075 13.7287 24.8613 13.6759ZM31.8117 13.6013C30.8347 12.8314 30.6878 11.3742 30.6363 10.9996L30.689 8.52958C30.6838 8.48541 30.6818 8.44051 30.6758 8.39688C30.7509 5.33185 30.783 3.76886 30.772 3.71374L29.2558 3.68106L29.2215 5.28887C28.1202 4.04366 26.7211 3.4007 25.0216 3.3643C23.3053 3.32714 21.8671 3.92269 20.7077 5.15049C19.6586 6.27174 19.1177 7.60824 19.0844 9.16003C19.0511 10.7185 19.5629 12.0931 20.62 13.2835C21.6771 14.4742 23.0605 15.0879 24.7701 15.1248C28.036 15.2772 29.3105 12.8519 29.4773 12.7698C29.6158 12.8586 29.583 14.3908 31.2225 15.0058C31.4042 15.074 31.5944 15.1457 31.8094 15.1777L31.8117 15.161V13.6013Z" fill="#110506"/><path d="M14.9379 15.1432H13.4933V8.5857C13.4933 5.86304 15.7011 3.64794 18.4153 3.64794H19.0831V5.09744H18.4153C16.4979 5.09744 14.9379 6.66216 14.9379 8.5857L14.9379 15.1432Z" fill="#110506"/><path d="M11.9245 15.1298H10.4588V3.62146H11.9245V15.1298ZM11.2434 2.26851C10.5652 2.26851 10.113 1.81487 10.113 1.13426C10.113 0.521773 10.6104 2.15478e-05 11.2434 2.15478e-05C11.8765 0.0227064 12.374 0.476343 12.374 1.13426C12.374 1.79219 11.967 2.26851 11.2434 2.26851Z" fill="#110506"/><path d="M1.28582 8.86928L6.88055 3.68659H8.75298L3.94778 8.16773L8.97845 15.1156H7.37695L3.00038 9.07303L1.28576 10.6345V15.1156H5.24198e-07V2.3823H1.28576V8.86928H1.28582Z" fill="#110506"/></svg></a>
+<span class="sep"></span><span class="prod">Revisor PEP</span>
+<nav><a href="#como">Cómo funciona</a><a href="#reglas">Reglas</a><a href="#correrlo">Correrlo</a><a class="gh" href="https://github.com/alxbryann/agente-kyb" target="_blank" rel="noopener">GitHub</a></nav>
+</div></header>
+
+<main class="col">
+
+<section class="hero">
+  <p class="lbl">Código abierto · Del webinar de Compliance y AML</p>
+  <h1>¿Este cliente es una persona expuesta políticamente?</h1>
+  <p>Un agente de IA que busca al cliente en OpenSanctions, decide si hace falta investigar más y deja listo el siguiente paso. Las reglas viven en archivos, no en la interfaz.</p>
+  <div class="cta">
+    <a class="btn p" href="https://github.com/alxbryann/agente-kyb" target="_blank" rel="noopener">Ver el repo en GitHub</a>
+    <a class="btn" href="#correrlo">Correrlo en 2 minutos</a>
+  </div>
+</section>
+
+<section>
+  <p class="lbl">Qué entrega</p>
+  <h2>Un veredicto, la evidencia y un borrador</h2>
+  <p class="sub">Nunca aprueba ni rechaza: eso lo decide el oficial de cumplimiento.</p>
+  <div class="grid3">
+    <div class="card"><span class="badge b-ok">No es PEP</span><h3>Sin indicios u otra persona</h3><p>Nota para el expediente. No encontrar nada no prueba que no lo sea, y lo dice.</p></div>
+    <div class="card"><span class="badge b-fu">Posible PEP</span><h3>Coincidencia confirmada</h3><p>Borrador de correo pidiendo la información de debida diligencia reforzada.</p></div>
+    <div class="card"><span class="badge b-warn">No puedo concluir</span><h3>No la confirma ni la descarta</h3><p>Mensaje al cliente pidiendo el dato que falta, por ejemplo la fecha de nacimiento.</p></div>
+  </div>
+</section>
+
+<section id="como">
+  <p class="lbl">Cómo funciona</p>
+  <h2>Un agente, una herramienta, un registro</h2>
+  <p class="sub">El agente decide cuándo buscar otra vez; el código hace cumplir los límites y deja la fila de auditoría.</p>
+  <div class="diagrama">
+  <svg viewBox="0 0 960 330" role="img" aria-label="Arquitectura: cliente, agente, herramienta buscar_pep, OpenSanctions, registro de auditoría y oficial de cumplimiento">
+    <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7a0085"/></marker></defs>
+    <g font-family="Inter, system-ui, sans-serif" font-size="13" fill="#17171c">
+      <!-- cliente -->
+      <rect x="10" y="120" width="150" height="70" rx="12" fill="#fff" stroke="#e4e4e7"/>
+      <text x="85" y="150" text-anchor="middle" font-weight="600">Cliente</text>
+      <text x="85" y="170" text-anchor="middle" fill="#71717a" font-size="12">nombre · país · fecha</text>
+      <!-- reglas -->
+      <rect x="230" y="10" width="200" height="66" rx="12" fill="#fff" stroke="#e4e4e7" stroke-dasharray="5 4"/>
+      <text x="330" y="38" text-anchor="middle" font-weight="600">reglas/</text>
+      <text x="330" y="58" text-anchor="middle" fill="#71717a" font-size="12">reglas.json · instrucciones.md</text>
+      <!-- agente -->
+      <rect x="230" y="112" width="200" height="86" rx="12" fill="#a800b7"/>
+      <text x="330" y="146" text-anchor="middle" font-weight="600" fill="#fff" font-size="15">Agente</text>
+      <text x="330" y="166" text-anchor="middle" fill="#f6e6fb" font-size="12">Claude · lib/agente.ts</text>
+      <text x="330" y="184" text-anchor="middle" fill="#f6e6fb" font-size="12">máx. 3 búsquedas</text>
+      <!-- herramienta -->
+      <rect x="510" y="120" width="180" height="70" rx="12" fill="#fff" stroke="#a800b7" stroke-width="1.5"/>
+      <text x="600" y="150" text-anchor="middle" font-weight="600">buscar_pep</text>
+      <text x="600" y="170" text-anchor="middle" fill="#71717a" font-size="12">lib/busqueda.ts</text>
+      <!-- opensanctions -->
+      <rect x="770" y="120" width="180" height="70" rx="12" fill="#fff" stroke="#e4e4e7"/>
+      <text x="860" y="150" text-anchor="middle" font-weight="600">OpenSanctions</text>
+      <text x="860" y="170" text-anchor="middle" fill="#71717a" font-size="12">role.pep · role.rca</text>
+      <!-- registro -->
+      <rect x="510" y="246" width="180" height="66" rx="12" fill="#fff" stroke="#e4e4e7"/>
+      <text x="600" y="274" text-anchor="middle" font-weight="600">Registro de auditoría</text>
+      <text x="600" y="294" text-anchor="middle" fill="#71717a" font-size="12">una fila por búsqueda</text>
+      <!-- salida -->
+      <rect x="230" y="246" width="200" height="66" rx="12" fill="#fcf5ff" stroke="#a800b7"/>
+      <text x="330" y="274" text-anchor="middle" font-weight="600">Veredicto + borrador</text>
+      <text x="330" y="294" text-anchor="middle" fill="#71717a" font-size="12">lo revisa el oficial</text>
+      <!-- MCP -->
+      <rect x="770" y="10" width="180" height="66" rx="12" fill="#fff" stroke="#e4e4e7" stroke-dasharray="5 4"/>
+      <text x="860" y="38" text-anchor="middle" font-weight="600">Servidor MCP</text>
+      <text x="860" y="58" text-anchor="middle" fill="#71717a" font-size="12">Claude Desktop o Code</text>
+    </g>
+    <g stroke="#7a0085" stroke-width="1.5" fill="none">
+      <path d="M160 155 H226" marker-end="url(#f)"/>
+      <path d="M330 76 V108" marker-end="url(#f)"/>
+      <path d="M430 145 H506" marker-end="url(#f)"/>
+      <path d="M510 168 H434" marker-end="url(#f)"/>
+      <path d="M690 155 H766" marker-end="url(#f)"/>
+      <path d="M600 190 V242" marker-end="url(#f)"/>
+      <path d="M330 198 V242" marker-end="url(#f)"/>
+      <path d="M770 54 Q 640 60 615 116" stroke-dasharray="4 4" marker-end="url(#f)"/>
+    </g>
+    <g font-family="Inter, system-ui, sans-serif" font-size="11" fill="#7a0085">
+      <text x="468" y="138" text-anchor="middle">busca</text>
+      <text x="468" y="184" text-anchor="middle">coincidencias</text>
+      <text x="695" y="98" text-anchor="middle">misma herramienta</text>
+    </g>
+  </svg>
+  </div>
+</section>
+
+<section id="reglas">
+  <p class="lbl">Las reglas</p>
+  <h2>Viven en archivos y se pueden mover</h2>
+  <p class="sub">Si cambias un knob en <code>reglas/reglas.json</code>, cambian el prompt del agente y el motor que lo compara.</p>
+  <div class="tabla"><table>
+    <tr><th>Knob</th><th>Por defecto</th><th>Qué hace</th></tr>
+    <tr><td><code>corte</code></td><td>0.90</td><td>Puntaje mínimo para la etiqueta automática "Posible PEP".</td></tr>
+    <tr><td><code>maxBusquedas</code></td><td>3</td><td>Búsquedas por cliente. Lo hace cumplir el código, no solo el prompt.</td></tr>
+    <tr><td><code>puntajeExactoConfirma</code></td><td>sí</td><td>Con solo el nombre, ¿un puntaje de 1 confirma? Un homónimo también puede tener 1.</td></tr>
+    <tr><td><code>exigirNombreIdentico</code></td><td>no</td><td>El error del webinar: descarta coincidencias con el nombre distinto y deja pasar a un PEP.</td></tr>
+  </table></div>
+
+  <h3 style="font-size:18px;margin:34px 0 14px">Lo que aprendimos (no romper)</h3>
+  <div class="grid2">
+    <div class="regla"><span class="num">1</span><div><b>El puntaje es identidad, no riesgo</b><span>Mide la confianza de que sea la misma persona.</span></div></div>
+    <div class="regla"><span class="num">2</span><div><b>La etiqueta es una pista</b><span>El agente decide con todo el contexto y puede contradecirla.</span></div></div>
+    <div class="regla"><span class="num">3</span><div><b>No comparar nombres a mano</b><span>"Ebrard Casaubón" ≠ "Ebrard" nos dio un falso negativo.</span></div></div>
+    <div class="regla"><span class="num">4</span><div><b>Los datos del resultado no son del cliente</b><span>Ni apellidos, ni país, ni fecha para buscar o confirmar.</span></div></div>
+    <div class="regla"><span class="num">5</span><div><b>Solo vale lo que regresó OpenSanctions</b><span>Nada de memoria del modelo ni web como evidencia.</span></div></div>
+    <div class="regla"><span class="num">6</span><div><b>Familiares y allegados cuentan</b><span><code>role.rca</code> también es un hallazgo.</span></div></div>
+  </div>
+</section>
+
+<section id="correrlo">
+  <p class="lbl">Correrlo</p>
+  <h2>Del clon al primer caso</h2>
+  <p class="sub">Sin llaves funciona con 4 casos grabados. Con llaves de OpenSanctions y Anthropic corre en vivo.</p>
+  <div class="grid2">
+    <div class="paso"><h3>1 · La app con los casos grabados</h3>
+<pre>git clone https://github.com/alxbryann/agente-kyb
+cd agente-kyb
+npm install && npm run dev   <span class="c"># localhost:3000</span></pre></div>
+    <div class="paso"><h3>2 · Un caso en vivo desde la terminal</h3>
+<pre>cp .env.example .env         <span class="c"># llaves</span>
+npm run caso -- "Marcelo Ebrard Casaubón" --pais mx</pre></div>
+    <div class="paso"><h3>3 · Evals y tests</h3>
+<pre>npm run evals                <span class="c"># 4 casos, API real</span>
+npm test                     <span class="c"># motor de reglas</span></pre></div>
+    <div class="paso"><h3>4 · Como herramienta de Claude</h3>
+<pre>claude mcp add revisor-pep -- \
+  "$PWD/node_modules/.bin/tsx" "$PWD/scripts/mcp.ts"</pre></div>
+  </div>
+</section>
+
+<section>
+  <p class="lbl">Casos de aceptación</p>
+  <h2>Lo que tiene que pasar</h2>
+  <p class="sub">Figuras públicas buscadas como ejemplo. <code>npm run evals</code> los corre y marca cuáles cuadran.</p>
+  <div class="tabla"><table>
+    <tr><th>Entrada</th><th>Esperado</th><th>Por qué</th></tr>
+    <tr><td>Marcelo Ebrard Casaubón, MX</td><td><span class="badge b-fu">Posible PEP</span></td><td>Puntaje 1 y el país coincide. Cargo actual y correo listo.</td></tr>
+    <tr><td>Enrique Peña Nieta <span style="color:var(--mut)">(con error)</span></td><td><span class="badge b-fu">Posible PEP</span></td><td>Corrige la ortografía y encuentra a Peña Nieto.</td></tr>
+    <tr><td>Celia Cruz</td><td><span class="badge b-warn">No puedo concluir</span></td><td>La mejor coincidencia es otra persona (Brasil, 0.79). Pide la fecha.</td></tr>
+    <tr><td>Santiago Taboada</td><td><span class="badge b-warn">No puedo concluir</span></td><td>0.91 apenas pasa el corte y solo hay nombre.</td></tr>
+  </table></div>
+</section>
+
+<section>
+  <p class="lbl">El repo</p>
+  <h2>Dónde vive cada cosa</h2>
+<pre class="arbol"><b>reglas/</b>           <i>los knobs y el prompt del agente</i>
+<b>lib/</b>agente.ts      <i>Claude + buscar_pep, loop manual para leerlo línea por línea</i>
+<b>lib/</b>busqueda.ts    <i>la herramienta: OpenSanctions + etiqueta + auditoría</i>
+<b>lib/</b>motor.ts       <i>el diagrama de decisiones sin IA ("la regla dice")</i>
+<b>scripts/</b>         <i>caso · evals · mcp</i>
+<b>tests/</b>           <i>el motor, exacto</i>
+<b>app/</b>             <i>las 5 pantallas para explorar las reglas (npm run dev)</i></pre>
+</section>
+
+</main>
+
+<footer><div class="col">
+  <p>Hecho a partir del webinar "Construye tu propio agente de Compliance y AML" (2 dic 2026). Los casos son figuras públicas; ninguna es cliente.</p>
+  <p>Datos de <a href="https://www.opensanctions.org/" target="_blank" rel="noopener">OpenSanctions</a>, licencia CC BY-NC 4.0: para uso comercial hace falta su licencia comercial.</p>
+</div></footer>
+</body>
+</html>

@@ -42,6 +42,7 @@ scripts/
   evals.ts             ← npm run evals: los 4 casos de aceptación contra la API real
   mcp.ts               ← npm run mcp: servidor MCP para Claude Desktop o Claude Code
 tests/motor.test.ts    ← npm test: el motor de reglas, exacto
+sitio/index.html       ← la página que explica el repo (HTML estático, la que está en Vercel)
 components/Diagrama.tsx ← el diagrama; cada caja es un nodo de motor.ts
 app/                   ← las pantallas A–E y las rutas /api
 ```
@@ -149,7 +150,13 @@ npm test
 
 ## Desplegar en Vercel
 
-Importa el repo en Vercel y no definas variables de entorno: queda en modo grabado, que es el que va al público.
+La página pública es `sitio/`: un HTML estático que explica el repo, sin el agente ni llaves. Se publica así:
+
+```bash
+vercel deploy sitio --prod
+```
+
+La app de las pantallas A–E es para correrla en tu máquina (`npm run dev`). Si algún día se publica, importa el repo en Vercel sin variables de entorno: queda en modo grabado.
 
 ## Datos y licencias
 
